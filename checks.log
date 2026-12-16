@@ -1,0 +1,51 @@
+### check 1: what the released example output contains
+file                     /downloads/shiu-model/results/example/sugarR.parquet
+spike events             511566
+trials                   30  (t from 0.0001 to 0.9999 s)
+neurons in model         127400
+neurons with >=1 spike   448
+neurons >= 0.5 Hz        414
+neurons >= 1 Hz          391
+top 5 rates (Hz)         [202.1, 200.2, 200.0, 199.4, 199.0]
+
+### check 2: default input rate against the shipped example
+model.py default r_poi            150. Hz
+notebook text (example.ipynb)     200 Hz
+shipped example, top 21 rates     [202, 200, 200, 199, 199, 199, 198, 198, 198, 197, 197, 197, 197, 196, 195, 194, 194, 194, 194, 192, 191]
+published counts                  for 10 Hz and 200 Hz
+
+A run with the current defaults is a 150 Hz experiment, not the 200 Hz
+experiment behind the shipped file. Combined with the skip in check 3, the
+notebook's first run either does nothing or quietly produces a different
+experiment under the same name.
+
+### check 3: does run_exp skip on the output filename alone
+requesting: exp_name='sugarR', r_poi=100 Hz, n_run=3
+>>> Skipping experiment sugarR because /downloads/shiu-model/results/example/sugarR.parquet exists and force_overwrite = False
+
+file now on disk: 30 trials, 448 spiking neurons
+top rates on disk (Hz): [202.1, 200.2, 200.0]
+=> the call returned without simulating and without an error; the data still
+   reflects the earlier 200 Hz, 30-trial run, not the 100 Hz, 3-trial request.
+
+### check 4: published rates against the shipped output
+table rows                                  487
+paper: rate > 0 at 10 Hz                    45   (paper states 45)
+paper: rate > 0 at 200 Hz                   455   (paper states 455)
+shipped example: rate > 0                   448
+
+shared neurons                              442
+paper only                                  13
+shipped only                                6
+pearson r over the shared neurons           0.999736
+paper max rate                              198.5 Hz
+shipped max rate                            202.1 Hz
+
+rate of every neuron the two disagree on:
+  paper only   n=13  rates [0.1, 0.067, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033, 0.033]
+  shipped only n=6  rates [0.067, 0.067, 0.067, 0.033, 0.033, 0.033]
+  highest rate on either side of the disagreement: 0.100 Hz
+
+=> every disagreement sits at or below 0.1 Hz, which is one to three spikes in
+   30 trials of 1 s. The two artifacts agree on every neuron that fires at a
+   rate that means anything; the count differs only at the detection boundary.
